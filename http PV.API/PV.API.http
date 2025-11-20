@@ -1,0 +1,13 @@
+@PV.API_HostAddress = http://localhost:5086
+
+# Health
+GET {{PV.API_HostAddress}}/health
+Accept: application/json
+
+###
+
+# Swagger UI
+GET {{PV.API_HostAddress}}/swagger/index.html
+Accept: text/html
+
+###

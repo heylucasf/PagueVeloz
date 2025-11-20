@@ -1,0 +1,41 @@
+services:
+  pv.api:
+    build:
+      context: .
+      dockerfile: PV.API/Dockerfile
+    image: pv-api
+    container_name: pv-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PagueVeloz;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=true;
+    ports:
+      - "8080:8080"
+    depends_on:
+      - sqlserver
+    networks:
+      - pv-network
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    networks:
+      - pv-network
+    restart: unless-stopped
+
+volumes:
+  sql_data:
+
+networks:
+  pv-network:
+    driver: bridge

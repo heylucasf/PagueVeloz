@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "http": {
+    "HTTP - Pague Veloz": {
       "commandName": "Project",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
@@ -8,7 +8,7 @@
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:5086"
     },
-    "https": {
+    "HTTPS - Pague Veloz": {
       "commandName": "Project",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"

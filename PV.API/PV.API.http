@@ -1,6 +1,92 @@
 @PV.API_HostAddress = http://localhost:5086
 
-GET {{PV.API_HostAddress}}/weatherforecast/
+# Health / OpenAPI
+GET {{PV.API_HostAddress}}/health
 Accept: application/json
+
+###
+GET {{PV.API_HostAddress}}/swagger/index.html
+Accept: text/html
+
+###
+
+# Clients
+GET {{PV.API_HostAddress}}/api/clients
+Accept: application/json
+
+###
+GET {{PV.API_HostAddress}}/api/clients/{{clientId}}
+Accept: application/json
+
+###
+POST {{PV.API_HostAddress}}/api/clients
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "b8f9c3a2-1d4e-4f6a-8c2b-0a1b2c3d4e5f",
+  "name": "João Silva",
+  "document": "12345678900"
+}
+
+###
+
+# Accounts
+GET {{PV.API_HostAddress}}/api/accounts
+Accept: application/json
+
+###
+GET {{PV.API_HostAddress}}/api/accounts/{{accountId}}
+Accept: application/json
+
+###
+POST {{PV.API_HostAddress}}/api/accounts
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "a1b2c3d4-e5f6-7a89-b012-3456789cdef0",
+  "clientId": "b8f9c3a2-1d4e-4f6a-8c2b-0a1b2c3d4e5f",
+  "currency": "BRL",
+  "balance": 0,
+  "reservedBalance": 0
+}
+
+###
+
+# Transactions
+GET {{PV.API_HostAddress}}/api/transactions/{{transactionId}}
+Accept: application/json
+
+###
+POST {{PV.API_HostAddress}}/api/transactions
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "t1-00000000-0000-0000-0000-000000000001",
+  "referenceId": "client-ref-123",
+  "accountId": "a1b2c3d4-e5f6-7a89-b012-3456789cdef0",
+  "operation": "Credit",
+  "amount": 150.00,
+  "currency": "BRL"
+}
+
+###
+
+# Transaction events
+GET {{PV.API_HostAddress}}/api/transactions/{{transactionId}}/events
+Accept: application/json
+
+###
+POST {{PV.API_HostAddress}}/api/transactions/{{transactionId}}/events
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "ev-0001",
+  "eventType": "created",
+  "eventData": { "note": "criado via API" }
+}
 
 ###
