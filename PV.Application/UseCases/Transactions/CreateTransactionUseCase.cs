@@ -23,26 +23,26 @@ public class CreateTransactionUseCase
         _logger = logger;
     }
 
-    public async Task<TransactionResultUseCase> ExecuteAsync(CreateTransactionCommand command, CancellationToken ct)
+    public async Task<TransactionResultUseCase> ExecuteAsync(CreateTransactionCommand command, CancellationToken cancellationToken)
     {
-        var existingTransaction = await _uow.Transactions.GetByReferenceIdAsync(command.ReferenceId, ct);
+        var existingTransaction = await _uow.Transactions.GetByReferenceIdAsync(command.ReferenceId, cancellationToken);
         if (existingTransaction != null)
         {
             _logger.LogInformation("Transação duplicada detectada: {ReferenceId}", command.ReferenceId);
-            var existingAccount = await _uow.Accounts.GetByIdAsync(existingTransaction.AccountId, ct);
+            var existingAccount = await _uow.Accounts.GetByIdAsync(existingTransaction.AccountId, cancellationToken);
             return TransactionResultUseCase.FromTransaction(existingTransaction, existingAccount);
         }
 
-        return await ProcessTransactionWithRetry(command, ct);
+        return await ProcessTransactionWithRetry(command, cancellationToken);
     }
 
-    private async Task<TransactionResultUseCase> ProcessTransactionWithRetry(CreateTransactionCommand command, CancellationToken ct)
+    private async Task<TransactionResultUseCase> ProcessTransactionWithRetry(CreateTransactionCommand command, CancellationToken cancellationToken)
     {
         for (int attempt = 1; attempt <= MaxRetries; attempt++)
         {
             try
             {
-                return await ProcessTransaction(command, ct);
+                return await ProcessTransaction(command, cancellationToken);
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -54,27 +54,27 @@ public class CreateTransactionUseCase
 
                 var delay = BaseBackoffMs * (int)Math.Pow(2, attempt - 1);
                 _logger.LogWarning("Tentativa {Attempt}/{MaxRetries} - Aguardando {Delay}ms", attempt, MaxRetries, delay);
-                await Task.Delay(delay, ct);
+                await Task.Delay(delay, cancellationToken);
             }
         }
 
         throw new DomainException("Erro inesperado ao processar transação");
     }
 
-    private async Task<TransactionResultUseCase> ProcessTransaction(CreateTransactionCommand command, CancellationToken ct)
+    private async Task<TransactionResultUseCase> ProcessTransaction(CreateTransactionCommand command, CancellationToken cancellationToken)
     {
-        await _uow.BeginTransactionAsync(ct);
+        await _uow.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            var account = await GetAccountAsync(command.AccountId, ct);
+            var account = await GetAccountAsync(command.AccountId, cancellationToken);
             var money = Money.Create(command.Amount, Currency.FromCode(command.Currency));
             var transactionType = ParseTransactionType(command.Operation);
 
-            var transaction = await ExecuteTransactionOperation(account, command, money, transactionType, ct);
+            var transaction = await ExecuteTransactionOperation(account, command, money, transactionType, cancellationToken);
 
-            await SaveTransactionAsync(transaction, account, command.Metadata, ct);
-            await _uow.CommitAsync(ct);
+            await SaveTransactionAsync(transaction, account, command.Metadata, cancellationToken);
+            await _uow.CommitAsync(cancellationToken);
 
             _logger.LogInformation("Transação processada com sucesso: {TransactionId} - {Status}",
                 transaction.Id, transaction.Status);
@@ -83,14 +83,14 @@ public class CreateTransactionUseCase
         }
         catch (Exception)
         {
-            await _uow.RollbackAsync(ct);
+            await _uow.RollbackAsync(cancellationToken);
             throw;
         }
     }
 
-    private async Task<Account> GetAccountAsync(Guid accountId, CancellationToken ct)
+    private async Task<Account> GetAccountAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        var account = await _uow.Accounts.GetByIdAsync(accountId, ct);
+        var account = await _uow.Accounts.GetByIdAsync(accountId, cancellationToken);
         if (account == null)
         {
             throw new DomainException($"Conta não encontrada: {accountId}");
@@ -103,7 +103,7 @@ public class CreateTransactionUseCase
         CreateTransactionCommand command,
         Money money,
         TransactionTypeEnum type,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
         var transaction = Transaction.Create(command.ReferenceId, account.Id, (int)type, money);
 
@@ -128,11 +128,11 @@ public class CreateTransactionUseCase
                     break;
 
                 case TransactionTypeEnum.Reversal:
-                    await ExecuteReversalAsync(account, command, ct);
+                    await ExecuteReversalAsync(account, command, cancellationToken);
                     break;
 
                 case TransactionTypeEnum.Transfer:
-                    await ExecuteTransferAsync(account, command, money, ct);
+                    await ExecuteTransferAsync(account, command, money, cancellationToken);
                     break;
 
                 default:
@@ -150,12 +150,12 @@ public class CreateTransactionUseCase
         return transaction;
     }
 
-    private async Task ExecuteReversalAsync(Account account, CreateTransactionCommand command, CancellationToken ct)
+    private async Task ExecuteReversalAsync(Account account, CreateTransactionCommand command, CancellationToken cancellationToken)
     {
         var originalReference = GetMetadataValue(command.Metadata, "original_reference",
             "O campo 'original_reference' é obrigatório para reversal");
 
-        var originalTransaction = await _uow.Transactions.GetByReferenceIdAsync(originalReference, ct);
+        var originalTransaction = await _uow.Transactions.GetByReferenceIdAsync(originalReference, cancellationToken);
         if (originalTransaction == null)
         {
             throw new DomainException($"Transação original não encontrada: {originalReference}");
@@ -190,7 +190,7 @@ public class CreateTransactionUseCase
         Account sourceAccount,
         CreateTransactionCommand command,
         Money money,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
         var destinationAccountId = GetMetadataValueAsGuid(command.Metadata, "destination_account_id",
             "O campo 'destination_account_id' é obrigatório para transfer");
@@ -200,7 +200,7 @@ public class CreateTransactionUseCase
             throw new DomainException("Não é possível transferir para a mesma conta");
         }
 
-        var destinationAccount = await _uow.Accounts.GetByIdAsync(destinationAccountId, ct);
+        var destinationAccount = await _uow.Accounts.GetByIdAsync(destinationAccountId, cancellationToken);
         if (destinationAccount == null)
         {
             throw new DomainException($"Conta de destino não encontrada: {destinationAccountId}");
@@ -221,17 +221,17 @@ public class CreateTransactionUseCase
         Transaction transaction,
         Account account,
         Dictionary<string, string>? metadata,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
-        await _uow.Transactions.AddAsync(transaction, ct);
+        await _uow.Transactions.AddAsync(transaction, cancellationToken);
         _uow.Accounts.Update(account);
 
         var eventType = transaction.Status == TransactionStatus.Success ? "completed" : "failed";
         var eventData = metadata != null ? JsonSerializer.Serialize(metadata) : null;
         var transactionEvent = TransactionEvent.Create(transaction.Id, eventType, eventData);
 
-        await _uow.TransactionEvents.AddAsync(transactionEvent, ct);
-        await _uow.SaveChangesAsync(ct);
+        await _uow.TransactionEvents.AddAsync(transactionEvent, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
     }
 
     private static TransactionTypeEnum ParseTransactionType(string operation)

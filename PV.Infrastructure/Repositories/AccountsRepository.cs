@@ -26,12 +26,10 @@ public class AccountsRepository : IAccountsRepository
             .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
     }
 
-    public async Task<Account?> GetByIdWithTransactionsAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<Account?> GetByIdForUpdateDeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         return await _context.Accounts
-            .AsNoTracking()
-            .Include(a => a.Transactions)
-            .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
     public async Task<IEnumerable<Account>> GetByClientIdAsync(Guid clientId, CancellationToken cancellationToken)
@@ -45,11 +43,6 @@ public class AccountsRepository : IAccountsRepository
     public async Task<IEnumerable<Account>> GetAllAsync(CancellationToken cancellationToken)
     {
         return await _context.Accounts.AsNoTracking().ToListAsync(cancellationToken);
-    }
-
-    public void Remove(Account entity)
-    {
-        _context.Accounts.Remove(entity);
     }
 
     public void Update(Account entity)

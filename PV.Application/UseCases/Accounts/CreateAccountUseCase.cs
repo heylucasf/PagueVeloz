@@ -18,9 +18,9 @@ public class CreateAccountUseCase
         _logger = logger;
     }
 
-    public async Task<AccountResult> ExecuteAsync(CreateAccountCommand command, CancellationToken ct)
+    public async Task<AccountResult> ExecuteAsync(CreateAccountCommand command, CancellationToken cancellationToken)
     {
-        var client = await _uow.Clients.GetByIdAsync(command.ClientId, ct);
+        var client = await _uow.Clients.GetByIdAsync(command.ClientId, cancellationToken);
         if (client == null)
         {
             throw new DomainException($"Cliente não encontrado: {command.ClientId}");
@@ -32,8 +32,8 @@ public class CreateAccountUseCase
 
         var account = Account.Create(command.ClientId, initialBalance, creditLimit);
 
-        await _uow.Accounts.AddAsync(account, ct);
-        await _uow.SaveChangesAsync(ct);
+        await _uow.Accounts.AddAsync(account, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Conta criada: {AccountId} para Cliente: {ClientId}", 
             account.Id, command.ClientId);

@@ -14,9 +14,9 @@ public class GetTransactionEventsByTransactionIdUseCase
         _logger = logger;
     }
 
-    public async Task<IEnumerable<TransactionEventResultUseCase>> ExecuteAsync(Guid transactionId, CancellationToken ct)
+    public async Task<IEnumerable<TransactionEventResultUseCase>> ExecuteAsync(Guid transactionId, CancellationToken cancellationToken)
     {
-        var events = await _uow.TransactionEvents.GetByTransactionIdAsync(transactionId, ct);
+        var events = await _uow.TransactionEvents.GetByTransactionIdAsync(transactionId, cancellationToken);
         
         _logger.LogInformation("Buscando eventos da transação: {TransactionId} - {Count} eventos encontrados", 
             transactionId, events.Count());

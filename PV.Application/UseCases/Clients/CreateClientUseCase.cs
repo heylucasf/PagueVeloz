@@ -18,11 +18,11 @@ public class CreateClientUseCase
         _logger = logger;
     }
 
-    public async Task<ClientResult> ExecuteAsync(CreateClientCommand command, CancellationToken ct)
+    public async Task<ClientResult> ExecuteAsync(CreateClientCommand command, CancellationToken cancellationToken)
     {
         var document = Document.Create(command.Document);
 
-        var existing = await _uow.Clients.GetByDocumentAsync(document.Value, ct);
+        var existing = await _uow.Clients.GetByDocumentAsync(document.Value, cancellationToken);
         if (existing != null)
         {
             throw new DomainException($"Já existe um cliente cadastrado com o documento: {command.Document}");
@@ -30,8 +30,8 @@ public class CreateClientUseCase
 
         var client = Client.Create(command.Name, document);
 
-        await _uow.Clients.AddAsync(client, ct);
-        await _uow.SaveChangesAsync(ct);
+        await _uow.Clients.AddAsync(client, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Cliente criado: {ClientId} - {Name}", client.Id, client.Name);
 

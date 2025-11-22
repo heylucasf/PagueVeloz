@@ -11,23 +11,35 @@ namespace PV.API.Controllers;
 public class ClientsController : ControllerBase
 {
     private readonly CreateClientUseCase _createClientUseCase;
-    private readonly IValidator<CreateClientCommand> _validator;
+    private readonly IValidator<CreateClientCommand> _createValidator;
     private readonly ILogger<ClientsController> _logger;
     private readonly GetClientByDocumentUseCase _getClientByDocument;
     private readonly GetAllClientsUseCase _getAllClientsUseCase;
+    private readonly IValidator<UpdateClientCommand> _updateValidator;
+    private readonly UpdateClientUseCase _updateClientUseCase;
+    private readonly DeleteClientUseCase _deleteClientUseCase;
+    private readonly RestoreClientUseCase _restoreClientUseCase;
 
     public ClientsController(
         CreateClientUseCase createClientUseCase,
         IValidator<CreateClientCommand> validator,
         ILogger<ClientsController> logger,
         GetClientByDocumentUseCase getClientByDocument,
-        GetAllClientsUseCase getAllClientsUseCase)
+        GetAllClientsUseCase getAllClientsUseCase,
+        IValidator<UpdateClientCommand> updateClientCommand,
+        UpdateClientUseCase updateClientUseCase,
+        DeleteClientUseCase deleteClientUseCase,
+        RestoreClientUseCase restoreClientUseCase)
     {
         _createClientUseCase = createClientUseCase;
-        _validator = validator;
+        _createValidator = validator;
         _logger = logger;
         _getClientByDocument = getClientByDocument;
         _getAllClientsUseCase = getAllClientsUseCase;
+        _updateValidator = updateClientCommand;
+        _updateClientUseCase = updateClientUseCase;
+        _deleteClientUseCase = deleteClientUseCase;
+        _restoreClientUseCase = restoreClientUseCase;
     }
 
     [HttpPost]
@@ -37,7 +49,7 @@ public class ClientsController : ControllerBase
     {
         try
         {
-            var validationResult = await _validator.ValidateAsync(command, cancellationToken);
+            var validationResult = await _createValidator.ValidateAsync(command, cancellationToken);
             if (!validationResult.IsValid)
             {
                 return BadRequest(new
@@ -51,7 +63,7 @@ public class ClientsController : ControllerBase
             }
 
             var result = await _createClientUseCase.ExecuteAsync(command, cancellationToken);
-            return CreatedAtAction(nameof(GetByDocument), new { id = result.Id }, result);
+            return CreatedAtAction(nameof(GetByDocument), new { document = result.Document }, result);
         }
         catch (DomainException ex)
         {
@@ -97,17 +109,97 @@ public class ClientsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPut("{id}")]
-    public IActionResult UpdateClient(int id)
+    [HttpPatch("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateClient(Guid id, [FromBody] UpdateClientCommand command, CancellationToken cancellationToken)
     {
-        // TODO: Implmentar UpdateClient; Nome, Document, DocumentType
-        return NoContent();
+        var validationResult = await _updateValidator.ValidateAsync(command, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return BadRequest(new
+            {
+                errors = validationResult.Errors.Select(e => new
+                {
+                    field = e.PropertyName,
+                    message = e.ErrorMessage
+                })
+            });
+        }
+
+        try
+        {
+            await _updateClientUseCase.ExecuteAsync(id, command, cancellationToken);
+            return Ok(new { message = "Cliente atualizado com sucesso" });
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Erro de domínio ao atualizar cliente");
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao atualizar cliente");
+            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+        }
     }
 
-    [HttpDelete("{id}")]
-    public IActionResult DeleteClient(int id)
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> DeleteClient(Guid id, CancellationToken cancellationToken)
     {
-        //TODO Implementar DeleteClient mas por status. Exemplo: Campo isDeleted true ou false, não deletar do banco.
-        return NoContent();
-    } 
+        try
+        {
+            await _deleteClientUseCase.ExecuteAsync(id, cancellationToken);
+            return Ok(new { message = "Cliente deletado com sucesso" });
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Erro de domínio ao excluir cliente");
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "Cliente não encontrado" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao excluir cliente");
+            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+        }
+    }
+
+    [HttpPatch("{id:guid}/restore")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RestoreClient(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _restoreClientUseCase.ExecuteAsync(id, cancellationToken);
+            return Ok(new { message = "Cliente restaurado com sucesso" });
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Erro de domínio ao restaurar cliente");
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "Cliente não encontrado" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao restaurar cliente");
+            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+        }
+    }
 }

@@ -85,6 +85,14 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
             .HasColumnName("create_at")
             .IsRequired();
 
+        builder.Property(c => c.IsDeleted)
+            .HasColumnName("is_deleted")
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(c => c.DeletedAt)
+            .HasColumnName("deleted_at");
+
         builder.Property(a => a.RowVersion)
             .HasColumnName("RowVersion")
             .IsRowVersion();

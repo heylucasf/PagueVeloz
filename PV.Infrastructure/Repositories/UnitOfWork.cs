@@ -28,34 +28,34 @@ public class UnitOfWork : IUnitOfWork
     public ITransactionsRepository Transactions { get; }
     public ITransactionEventsRepository TransactionEvents { get; }
 
-    public async Task BeginTransactionAsync(CancellationToken ct)
+    public async Task BeginTransactionAsync(CancellationToken cancellationToken)
     {
-        _transaction = await _context.Database.BeginTransactionAsync(ct);
+        _transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
     }
 
-    public async Task CommitAsync(CancellationToken ct)
+    public async Task CommitAsync(CancellationToken cancellationToken)
     {
         if (_transaction != null)
         {
-            await _transaction.CommitAsync(ct);
+            await _transaction.CommitAsync(cancellationToken);
             await _transaction.DisposeAsync();
             _transaction = null;
         }
     }
 
-    public async Task RollbackAsync(CancellationToken ct)
+    public async Task RollbackAsync(CancellationToken cancellationToken)
     {
         if (_transaction != null)
         {
-            await _transaction.RollbackAsync(ct);
+            await _transaction.RollbackAsync(cancellationToken);
             await _transaction.DisposeAsync();
             _transaction = null;
         }
     }
 
-    public async Task<int> SaveChangesAsync(CancellationToken ct)
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
     {
-        return await _context.SaveChangesAsync(ct);
+        return await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async ValueTask DisposeAsync()

@@ -26,6 +26,12 @@ public class ClientsRepository : IClientsRepository
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
+    public async Task<Client?> GetByIdForUpdateDeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return await _context.Clients
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
+
     public async Task<Client?> GetByDocumentAsync(string document, CancellationToken cancellationToken)
     {
         return await _context.Clients
@@ -36,11 +42,6 @@ public class ClientsRepository : IClientsRepository
     public async Task<IEnumerable<Client>> GetAllAsync(CancellationToken cancellationToken)
     {
         return await _context.Clients.AsNoTracking().ToListAsync(cancellationToken);
-    }
-
-    public void Remove(Client entity)
-    {
-        _context.Clients.Remove(entity);
     }
 
     public void Update(Client entity)

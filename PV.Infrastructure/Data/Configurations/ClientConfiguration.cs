@@ -38,6 +38,14 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
                 .IsUnique();
         });
 
+        builder.Property(c => c.IsDeleted)
+            .HasColumnName("is_deleted")
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(c => c.DeletedAt)
+            .HasColumnName("deleted_at");
+
         builder.Property(c => c.CreatedAt)
             .HasColumnName("created_at")
             .IsRequired();

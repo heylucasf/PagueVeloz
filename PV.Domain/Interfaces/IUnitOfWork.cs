@@ -7,8 +7,8 @@ public interface IUnitOfWork : IAsyncDisposable
     ITransactionsRepository Transactions { get; }
     ITransactionEventsRepository TransactionEvents { get; }
     
-    Task BeginTransactionAsync(CancellationToken ct);
-    Task CommitAsync(CancellationToken ct);
-    Task RollbackAsync(CancellationToken ct);
-    Task<int> SaveChangesAsync(CancellationToken ct);
+    Task BeginTransactionAsync(CancellationToken cancellationToken);
+    Task CommitAsync(CancellationToken cancellationToken);
+    Task RollbackAsync(CancellationToken cancellationToken);
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

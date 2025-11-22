@@ -38,11 +38,19 @@ builder.Services.AddScoped<GetClientByDocumentUseCase>();
 builder.Services.AddScoped<GetAllClientsUseCase>();
 builder.Services.AddScoped<GetAllAccountsByClientIdUseCase>();
 builder.Services.AddScoped<GetAccountByIdUseCase>();
+builder.Services.AddScoped<UpdateClientUseCase>();
+builder.Services.AddScoped<DeleteClientUseCase>();
+builder.Services.AddScoped<RestoreClientUseCase>();
+builder.Services.AddScoped<UpdateAccountUseCase>();
+builder.Services.AddScoped<DeleteAccountUseCase>();
+builder.Services.AddScoped<RestoreAccountUseCase>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<CreateClientCommandValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateAccountCommandValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateTransactionCommandValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateTransactionEventCommandValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<UpdateClientCommandValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<UpdateAccountCommandValidator>();
 
 builder.Services.AddControllers();
 

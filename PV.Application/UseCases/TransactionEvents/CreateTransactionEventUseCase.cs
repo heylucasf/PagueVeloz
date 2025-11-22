@@ -17,9 +17,9 @@ public class CreateTransactionEventUseCase
         _logger = logger;
     }
 
-    public async Task<TransactionEventResultUseCase> ExecuteAsync(CreateTransactionEventCommand command, CancellationToken ct)
+    public async Task<TransactionEventResultUseCase> ExecuteAsync(CreateTransactionEventCommand command, CancellationToken cancellationToken)
     {
-        var transaction = await _uow.Transactions.GetByIdAsync(command.TransactionId, ct);
+        var transaction = await _uow.Transactions.GetByIdAsync(command.TransactionId, cancellationToken);
         if (transaction == null)
         {
             throw new DomainException($"Transação não encontrada: {command.TransactionId}");
@@ -31,8 +31,8 @@ public class CreateTransactionEventUseCase
             command.EventData
         );
 
-        await _uow.TransactionEvents.AddAsync(transactionEvent, ct);
-        await _uow.SaveChangesAsync(ct);
+        await _uow.TransactionEvents.AddAsync(transactionEvent, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Evento de transação criado: {EventId} - {EventType}", 
             transactionEvent.Id, transactionEvent.EventType);

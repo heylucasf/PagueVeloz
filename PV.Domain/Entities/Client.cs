@@ -9,6 +9,8 @@ public class Client
     public string Name { get; private set; } = string.Empty;
     public Document Document { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
+    public bool IsDeleted { get; private set; }
+    public DateTime? DeletedAt { get; private set; }
     public ICollection<Account> Accounts { get; private set; } = new List<Account>();
     private Client() { }
 
@@ -34,14 +36,34 @@ public class Client
         return new Client(name, document);
     }
 
-    public void UpdateName(string newName)
+    public void Update(string newName, string document)
     {
-        if (string.IsNullOrWhiteSpace(newName))
-            throw new DomainException("Nome não pode ser vazio");
+        if (!string.IsNullOrWhiteSpace(newName))
+        {
+            if (newName.Length < 3)
+                throw new DomainException("Nome deve ter pelo menos 3 caracteres");
+            Name = newName;
+        }
 
-        if (newName.Length < 3)
-            throw new DomainException("Nome deve ter pelo menos 3 caracteres");
+        if (!string.IsNullOrWhiteSpace(document))
+        {
+            Document = Document.Create(document);
+        }
+    }
 
-        Name = newName;
+    public void Delete()
+    {
+        if (IsDeleted)
+            throw new DomainException("Cliente já está deletado");
+        IsDeleted = true;
+        DeletedAt = DateTime.UtcNow;
+    }
+
+    public void Restore()
+    {
+        if (!IsDeleted)
+            throw new DomainException("Cliente não está deletado");
+        IsDeleted = false;
+        DeletedAt = null;
     }
 }

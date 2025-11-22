@@ -13,10 +13,11 @@ public class CreateClientCommandValidator : AbstractValidator<CreateClientComman
 
         RuleFor(x => x.Document)
             .NotEmpty().WithMessage("Documento é obrigatório")
-            .Must(BeValidDocument).WithMessage("Documento inválido (deve ser CPF ou CNPJ)");
+            .Must(ValidDocument).WithMessage("Documento inválido (deve ser CPF ou CNPJ)")
+            .MinimumLength(11);
     }
 
-    private bool BeValidDocument(string document)
+    private bool ValidDocument(string document)
     {
         if (string.IsNullOrWhiteSpace(document)) return false;
         var cleaned = document.Replace(".", "").Replace("-", "").Replace("/", "");

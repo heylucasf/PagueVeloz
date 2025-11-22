@@ -1,6 +1,7 @@
 using PV.Domain.Enums;
 using PV.Domain.Exceptions;
 using PV.Domain.ValueObjects;
+using System.Xml.Linq;
 
 namespace PV.Domain.Entities;
 
@@ -13,6 +14,8 @@ public class Account
     public Money CreditLimit { get; private set; }
     public AccountStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public bool IsDeleted { get; private set; }
+    public DateTime? DeletedAt { get; private set; }
     public byte[]? RowVersion { get; private set; }
     public Client? Client { get; private set; }
     public ICollection<Transaction> Transactions { get; private set; } = new List<Transaction>();
@@ -42,6 +45,30 @@ public class Account
             throw new DomainException("Limite de crédito não pode ser negativo");
 
         return new Account(clientId, initialBalance, creditLimit);
+    }
+
+    public void Update(AccountStatus newStatus)
+    {
+        if (Status == newStatus)
+            throw new DomainException($"Conta já está com o status '{newStatus}'.");
+
+        Status = newStatus;
+    }
+
+    public void Delete()
+    {
+        if (IsDeleted)
+            throw new DomainException("Conta já está deletada");
+        IsDeleted = true;
+        DeletedAt = DateTime.UtcNow;
+    }
+
+    public void Restore()
+    {
+        if (!IsDeleted)
+            throw new DomainException("Conta não está deletada");
+        IsDeleted = false;
+        DeletedAt = null;
     }
 
     public void Credit(Money amount)
