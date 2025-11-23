@@ -1,16 +1,16 @@
-﻿using MediatR;
-using Microsoft.Extensions.Logging;
+using MediatR;
 using PV.Application.UseCases.Accounts.Queries;
 using PV.Domain.Interfaces;
+using Serilog;
 
 namespace PV.Application.UseCases.Accounts.Handles
 {
     public class RestoreAccountHandle : IRequestHandler<RestoreAccountQuery, Unit>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly ILogger<RestoreAccountHandle> _logger;
+        private readonly ILogger _logger;
 
-        public RestoreAccountHandle(IUnitOfWork unitOfWork, ILogger<RestoreAccountHandle> logger)
+        public RestoreAccountHandle(IUnitOfWork unitOfWork, ILogger logger)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;
@@ -20,10 +20,11 @@ namespace PV.Application.UseCases.Accounts.Handles
         {
             var account = await _unitOfWork.Accounts.GetByIdForUpdateDeleteAsync(request.AccountId, cancellationToken);
             if (account == null)
-                throw new KeyNotFoundException("Conta não encontrada");
+                throw new KeyNotFoundException("Conta n�o encontrada");
 
             account.Restore();
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            _logger.Information("[ACCOUNT] Conta restaurada - Id: {AccountId}", account.Id);
             return Unit.Value;
         }
     }

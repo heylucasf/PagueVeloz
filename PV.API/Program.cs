@@ -1,20 +1,27 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
-using PV.Application.UseCases.Accounts;
 using PV.Application.UseCases.Accounts.Commands;
-using PV.Application.UseCases.Clients;
 using PV.Application.UseCases.Clients.Commands;
-using PV.Application.UseCases.TransactionEvents;
 using PV.Application.UseCases.TransactionEvents.Commands;
-using PV.Application.UseCases.Transactions;
 using PV.Application.UseCases.Transactions.Commands;
 using PV.Domain.Interfaces;
 using PV.Infrastructure.Data;
 using PV.Infrastructure.Repositories;
+using Serilog;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
+
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
+builder.Services.AddSingleton<Serilog.ILogger>(Log.Logger);
 
 if (builder.Environment.IsEnvironment("Testing"))
 {

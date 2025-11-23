@@ -1,4 +1,4 @@
-﻿namespace PV.Application.Options
+namespace PV.Application.Options
 {
     public class TransactionProcessingOptions
     {

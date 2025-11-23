@@ -1,7 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using PV.Application.DTOs;
-using PV.Application.UseCases.Accounts.Commands;
 using PV.Application.UseCases.Clients.Commands;
 using PV.Application.UseCases.Clients.Queries;
 using PV.Domain.Exceptions;
@@ -13,9 +12,9 @@ namespace PV.API.Controllers;
 public class ClientsController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly ILogger _logger;
+    private readonly Serilog.ILogger _logger;
 
-    public ClientsController(IMediator mediator, ILogger<ClientsController> logger)
+    public ClientsController(IMediator mediator, Serilog.ILogger logger)
     {
         _mediator = mediator;
         _logger = logger;
@@ -33,13 +32,13 @@ public class ClientsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao criar cliente");
+            _logger.Warning(ex, "[CLIENT] Erro de dom�nio ao criar cliente");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao criar cliente");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[CLIENT] Erro ao criar cliente");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -52,19 +51,23 @@ public class ClientsController : ControllerBase
         {
             var query = new GetClientByDocumentQuery(document);
             var result = await _mediator.Send(query, cancellationToken);
-            if (result == null) return NotFound();
+            if (result == null)
+            {
+                _logger.Information("[CLIENT] Cliente n�o encontrado - Document: {Document}", document);
+                return NotFound();
+            }
 
             return Ok(result);
         }
         catch (DomainException ex)
         {
-            _logger.LogError(ex, "Erro ao obter cliente por documento");
+            _logger.Warning(ex, "[CLIENT] Erro ao obter cliente por documento");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao obter cliente por documento");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[CLIENT] Erro ao obter cliente por documento");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -84,22 +87,24 @@ public class ClientsController : ControllerBase
     {
         try
         {
-            var result =  await _mediator.Send(new UpdateClientCommand(id, command.Name, command.Document), cancellationToken);
+            var result = await _mediator.Send(new UpdateClientCommand(id, command.Name, command.Document), cancellationToken);
+            _logger.Information("[CLIENT] Cliente atualizado - Id: {ClientId}", id);
             return Ok(new { message = "Cliente atualizado com sucesso" });
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao atualizar cliente");
+            _logger.Warning(ex, "[CLIENT] Erro de dom�nio ao atualizar cliente - Id: {ClientId}", id);
             return BadRequest(new { error = ex.Message });
         }
         catch (KeyNotFoundException)
         {
+            _logger.Information("[CLIENT] Atualiza��o falhou - cliente n�o encontrado - Id: {ClientId}", id);
             return NotFound();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao atualizar cliente");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[CLIENT] Erro ao atualizar cliente - Id: {ClientId}", id);
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -112,21 +117,23 @@ public class ClientsController : ControllerBase
         try
         {
             await _mediator.Send(new DeleteClientQuery(id), cancellationToken);
+            _logger.Information("[CLIENT] Cliente deletado - Id: {ClientId}", id);
             return Ok(new { message = "Cliente deletado com sucesso" });
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao excluir cliente");
+            _logger.Warning(ex, "[CLIENT] Erro de dom�nio ao excluir cliente - Id: {ClientId}", id);
             return BadRequest(new { error = ex.Message });
         }
         catch (KeyNotFoundException)
         {
-            return NotFound(new { error = "Cliente não encontrado" });
+            _logger.Information("[CLIENT] Exclus�o falhou - cliente n�o encontrado - Id: {ClientId}", id);
+            return NotFound(new { error = "Cliente n�o encontrado" });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao excluir cliente");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[CLIENT] Erro ao excluir cliente - Id: {ClientId}", id);
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -139,21 +146,23 @@ public class ClientsController : ControllerBase
         try
         {
             await _mediator.Send(new RestoreClientQuery(id), cancellationToken);
+            _logger.Information("[CLIENT] Cliente restaurado - Id: {ClientId}", id);
             return Ok(new { message = "Cliente restaurado com sucesso" });
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao restaurar cliente");
+            _logger.Warning(ex, "[CLIENT] Erro de dom�nio ao restaurar cliente - Id: {ClientId}", id);
             return BadRequest(new { error = ex.Message });
         }
         catch (KeyNotFoundException)
         {
-            return NotFound(new { error = "Cliente não encontrado" });
+            _logger.Information("[CLIENT] Restaura��o falhou - cliente n�o encontrado - Id: {ClientId}", id);
+            return NotFound(new { error = "Cliente n�o encontrado" });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao restaurar cliente");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[CLIENT] Erro ao restaurar cliente - Id: {ClientId}", id);
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 }

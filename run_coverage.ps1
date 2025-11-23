@@ -17,7 +17,7 @@ $latestCoverageFile = Get-ChildItem -Path ./TestResults -Recurse -Filter "covera
 
 if ($latestCoverageFile) {
     Write-Host "Generating HTML Report..." -ForegroundColor Cyan
-    reportgenerator -reports:$latestCoverageFile.FullName -targetdir:./CoverageReport -reporttypes:Html -assemblyfilters:"-PV.Services.Tests" -classfilters:"-Program;-*Migrations*;-*DTO*;-*Dto*;-*Exception*;-*AppDbContext*" -filefilters:"-*Migrations*;-*Program.cs*;-*Designer.cs*;-*DTOs*"
+    reportgenerator -reports:$latestCoverageFile.FullName -targetdir:./CoverageReport -reporttypes:Html -assemblyfilters:"-PV.Services.Tests" -classfilters:"-Program;-*Migrations*;-*DTO*;-*Dto*;-*Exception*;-*AppDbContext*;-*TransactionType*" -filefilters:"-*Migrations*;-*Program.cs*;-*Designer.cs*;-*DTOs*"
     
     Write-Host "Opening Report..." -ForegroundColor Green
     Start-Process "./CoverageReport/index.html"

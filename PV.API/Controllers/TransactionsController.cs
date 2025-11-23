@@ -1,9 +1,7 @@
-﻿using FluentValidation;
-using MediatR;
+﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Transactions.Commands;
-using PV.Application.UseCases.Transactions.Handles;
 using PV.Application.UseCases.Transactions.Queries;
 using PV.Domain.Exceptions;
 
@@ -14,9 +12,9 @@ namespace PV.API.Controllers;
 public class TransactionsController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly ILogger<TransactionsController> _logger;
+    private readonly Serilog.ILogger _logger;
 
-    public TransactionsController(IMediator mediator, ILogger<TransactionsController> logger)
+    public TransactionsController(IMediator mediator, Serilog.ILogger logger)
     {
         _mediator = mediator;
         _logger = logger;
@@ -35,13 +33,13 @@ public class TransactionsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao processar transação");
+            _logger.Warning(ex, "[TRANSACTION] Erro de domínio - {ErrorMessage}", ex.Message);
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao processar transação");
-            return StatusCode(500, new { error = "Erro interno ao processar transação" });
+            _logger.Error(ex, "[TRANSACTION] Erro ao processar - {ErrorMessage}", ex.Message);
+            return StatusCode(500, new { error = "Erro interno ao processar transa??o" });
         }
     }
 
@@ -59,14 +57,14 @@ public class TransactionsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogError(ex, "Erro ao obter a transação");
+            _logger.Error(ex, "[TRANSACTION] Erro ao obter - {ErrorMessage}", ex.Message);
             return BadRequest(new { error = ex.Message
         });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao obter a transação");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[TRANSACTION] Erro ao obter - {ErrorMessage}", ex.Message);
+            return StatusCode(500, new { error = "Erro interno ao processar requisi??o" });
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using PV.Domain.Entities;
+using PV.Domain.Entities;
 
 namespace PV.Application.DTOs
 {

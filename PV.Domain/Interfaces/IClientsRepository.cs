@@ -10,5 +10,4 @@ public interface IClientsRepository
     Task<Client?> GetByDocumentAsync(string document, CancellationToken cancellationToken);
     Task AddAsync(Client client, CancellationToken cancellationToken);
     void Update(Client client);
-    //void Remove(Client client);
 }

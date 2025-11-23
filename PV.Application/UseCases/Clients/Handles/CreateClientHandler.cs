@@ -1,20 +1,20 @@
 using MediatR;
-using Microsoft.Extensions.Logging;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Clients.Commands;
 using PV.Domain.Entities;
 using PV.Domain.Exceptions;
 using PV.Domain.Interfaces;
 using PV.Domain.ValueObjects;
+using Serilog;
 
 namespace PV.Application.UseCases.Clients.Handles;
 
 public class CreateClientHandler : IRequestHandler<CreateClientCommand, ClientResponseDto>
 {
     private readonly IUnitOfWork _uow;
-    private readonly ILogger<CreateClientHandler> _logger;
+    private readonly ILogger _logger;
 
-    public CreateClientHandler(IUnitOfWork uow, ILogger<CreateClientHandler> logger)
+    public CreateClientHandler(IUnitOfWork uow, ILogger logger)
     {
         _uow = uow;
         _logger = logger;
@@ -33,7 +33,7 @@ public class CreateClientHandler : IRequestHandler<CreateClientCommand, ClientRe
         await _uow.Clients.AddAsync(client, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Cliente criado {ClientId}", client.Id);
+        _logger.Information("[CLIENT] Cliente criado - Id: {ClientId}, Document: {Document}", client.Id, client.Document.Value);
 
         return ClientResponseDto.FromClient(client);
     }

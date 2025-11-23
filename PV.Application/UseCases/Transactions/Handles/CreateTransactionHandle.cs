@@ -1,8 +1,7 @@
-﻿using System.Text.Json;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Polly;
 using PV.Application.DTOs;
 using PV.Application.Options;
 using PV.Application.UseCases.Transactions.Commands;
@@ -11,16 +10,18 @@ using PV.Domain.Enums;
 using PV.Domain.Exceptions;
 using PV.Domain.Interfaces;
 using PV.Domain.ValueObjects;
+using Serilog;
+using System.Text.Json;
 
 namespace PV.Application.UseCases.Transactions.Handles;
 
 public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand, TransactionResponseDto>
 {
     private readonly IUnitOfWork _uow;
-    private readonly ILogger<CreateTransactionHandle> _logger;
+    private readonly ILogger _logger;
     private readonly TransactionProcessingOptions _options;
 
-    public CreateTransactionHandle(IUnitOfWork uow, ILogger<CreateTransactionHandle> logger, IOptions<TransactionProcessingOptions> options)
+    public CreateTransactionHandle(IUnitOfWork uow, ILogger logger, IOptions<TransactionProcessingOptions> options)
     {
         _uow = uow;
         _logger = logger;
@@ -29,10 +30,16 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
 
     public async Task<TransactionResponseDto> Handle(CreateTransactionCommand command, CancellationToken cancellationToken)
     {
+        _logger.Information("[TRANSACTION] Iniciando processamento - ReferenceId: {ReferenceId}, Operação: {Operation}, AccountId: {AccountId}, Valor: {Amount} {Currency}",
+            command.ReferenceId, command.Operation, command.AccountId, command.Amount, command.Currency);
+
         var existingTransaction = await _uow.Transactions.GetByReferenceIdAsync(command.ReferenceId, cancellationToken);
+
         if (existingTransaction != null)
         {
-            _logger.LogInformation("Transação duplicada detectada: {ReferenceId}", command.ReferenceId);
+            _logger.Warning("[IDEMPOTÊNCIA] Transação duplicada detectada - ReferenceId: {ReferenceId}, Status: {Status}, TransactionId: {TransactionId}",
+                command.ReferenceId, existingTransaction.Status, existingTransaction.Id);
+
             var existingAccount = await _uow.Accounts.GetByIdAsync(existingTransaction.AccountId, cancellationToken);
             return TransactionResponseDto.FromTransaction(existingTransaction, existingAccount);
         }
@@ -42,27 +49,18 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
 
     private async Task<TransactionResponseDto> ProcessTransactionWithRetry(CreateTransactionCommand command, CancellationToken cancellationToken)
     {
-        for (int attempt = 1; attempt <= _options.MaxRetries; attempt++)
-        {
-            try
-            {
-                return await ProcessTransaction(command, cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (attempt >= _options.MaxRetries)
+        var policy = Policy
+            .Handle<DbUpdateConcurrencyException>()
+            .WaitAndRetryAsync(
+                _options.MaxRetries,
+                attempt => TimeSpan.FromMilliseconds(_options.BaseBackoffMs * Math.Pow(2, attempt - 1)),
+                (exception, timeSpan, attempt, context) =>
                 {
-                    _logger.LogError("Falha de concorrência após {Attempts} tentativas", _options.MaxRetries);
-                    throw new DomainException("Erro de concorrência. Por favor, tente novamente.");
-                }
+                    _logger.Warning("[RETRY] Tentativa {Attempt}/{MaxRetries} - Aguardando {Delay}ms. Erro: {Error}",
+                        attempt, _options.MaxRetries, timeSpan.TotalMilliseconds, exception.Message);
+                });
 
-                var delay = _options.BaseBackoffMs * (int)Math.Pow(2, attempt - 1);
-                _logger.LogWarning("Tentativa {Attempt}/{MaxRetries} - Aguardando {Delay}ms", attempt, _options.MaxRetries, delay);
-                await Task.Delay(delay, cancellationToken);
-            }
-        }
-
-        throw new DomainException("Erro inesperado ao processar transação");
+        return await policy.ExecuteAsync(ct => ProcessTransaction(command, ct), cancellationToken);
     }
 
     private async Task<TransactionResponseDto> ProcessTransaction(CreateTransactionCommand command, CancellationToken cancellationToken)
@@ -80,14 +78,15 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
             await SaveTransactionAsync(transaction, account, command.Metadata, cancellationToken);
             await _uow.CommitAsync(cancellationToken);
 
-            _logger.LogInformation("Transação processada com sucesso: {TransactionId} - {Status}",
-                transaction.Id, transaction.Status);
+            _logger.Information("[TRANSACTION] Processada com sucesso: TransactionId: {TransactionId}, Status: {Status}, AccountId: {AccountId}",
+                transaction.Id, transaction.Status, account.Id);
 
             return TransactionResponseDto.FromTransaction(transaction, account);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             await _uow.RollbackAsync(cancellationToken);
+            _logger.Error(ex, "[TRANSACTION] Erro ao processar transação - ReferenceId: {ReferenceId}, AccountId: {AccountId}", command.ReferenceId, command.AccountId);
             throw;
         }
     }
@@ -97,6 +96,7 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
         var account = await _uow.Accounts.GetByIdAsync(accountId, cancellationToken);
         if (account == null)
         {
+            _logger.Error("[ACCOUNT] Conta não encontrada - AccountId: {AccountId}", accountId);
             throw new DomainException($"Conta não encontrada: {accountId}");
         }
         return account;
@@ -140,6 +140,7 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
                     break;
 
                 default:
+                    _logger.Error("[TRANSACTION] Tipo de transação não suportado: {Type}", type);
                     throw new DomainException($"Tipo de transação não suportado: {type}");
             }
 
@@ -149,7 +150,7 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
         {
             transaction.MarkAsFailed(ex.Message);
             transaction.Retrys++;
-            _logger.LogWarning("Transação falhou: {Message}", ex.Message);
+            _logger.Warning("[TRANSACTION] Falha: {Message} - ReferenceId: {ReferenceId}, AccountId: {AccountId}", ex.Message, command.ReferenceId, command.AccountId);
         }
 
         return transaction;
@@ -163,11 +164,13 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
         var originalTransaction = await _uow.Transactions.GetByReferenceIdAsync(originalReference, cancellationToken);
         if (originalTransaction == null)
         {
+            _logger.Error("[REVERSAL] Transação original não encontrada - ReferenceId: {OriginalReference}", originalReference);
             throw new DomainException($"Transação original não encontrada: {originalReference}");
         }
 
         if (originalTransaction.Status != TransactionStatus.Success)
         {
+            _logger.Warning("[REVERSAL] Não é possível reverter transação com status: {Status}", originalTransaction.Status);
             throw new DomainException($"Não é possível reverter transação com status: {originalTransaction.Status}");
         }
 
@@ -184,6 +187,7 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
                 break;
 
             default:
+                _logger.Error("[REVERSAL] Tipo de transação não pode ser revertido: {Type}", originalType);
                 throw new DomainException($"Tipo de transação não pode ser revertido: {originalType}");
         }
 
@@ -202,12 +206,14 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
 
         if (destinationAccountId == sourceAccount.Id)
         {
+            _logger.Warning("[TRANSFER] Não é possível transferir para a mesma conta - AccountId: {AccountId}", sourceAccount.Id);
             throw new DomainException("Não é possível transferir para a mesma conta");
         }
 
         var destinationAccount = await _uow.Accounts.GetByIdAsync(destinationAccountId, cancellationToken);
         if (destinationAccount == null)
         {
+            _logger.Error("[TRANSFER] Conta de destino não encontrada - DestinationAccountId: {DestinationAccountId}", destinationAccountId);
             throw new DomainException($"Conta de destino não encontrada: {destinationAccountId}");
         }
 
@@ -218,7 +224,7 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
 
         _uow.Accounts.Update(destinationAccount);
 
-        _logger.LogInformation("Transferência realizada: {Amount} de {SourceId} para {DestinationId}",
+        _logger.Information("[TRANSFER] Transferência realizada: {Amount} de {SourceId} para {DestinationId}",
             money, sourceAccount.Id, destinationAccount.Id);
     }
 
@@ -237,6 +243,8 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
 
         await _uow.TransactionEvents.AddAsync(transactionEvent, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
+
+        _logger.Information("[EVENT] Evento de transação registrado - TransactionId: {TransactionId}, EventType: {EventType}", transaction.Id, eventType);
     }
 
     private static TransactionTypeEnum ParseTransactionType(string operation)
@@ -258,7 +266,7 @@ public class CreateTransactionHandle : IRequestHandler<CreateTransactionCommand,
         if (!source.Balance.Currency.Equals(destination.Balance.Currency))
         {
             throw new DomainException(
-                $"Moedas diferentes: {source.Balance.Currency.Code} → {destination.Balance.Currency.Code}");
+                $"Moedas diferentes: {source.Balance.Currency.Code} ? {destination.Balance.Currency.Code}");
         }
     }
 

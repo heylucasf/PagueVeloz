@@ -1,6 +1,6 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using MediatR;
-using Microsoft.Extensions.Logging;
+using Serilog;
 using Moq;
 using PV.Application.UseCases.Accounts.Handles;
 using PV.Application.UseCases.Accounts.Queries;
@@ -14,20 +14,19 @@ namespace PV.Services.Tests.Unitario;
 public class DeleteAccountHandleTests
 {
     private readonly Mock<IUnitOfWork> _uowMock;
-    private readonly Mock<ILogger<DeleteAccountHandle>> _loggerMock;
+    private readonly Mock<ILogger> _loggerMock;
     private readonly DeleteAccountHandle _handler;
 
     public DeleteAccountHandleTests()
     {
         _uowMock = new Mock<IUnitOfWork>();
-        _loggerMock = new Mock<ILogger<DeleteAccountHandle>>();
+        _loggerMock = new Mock<ILogger>();
         _handler = new DeleteAccountHandle(_uowMock.Object, _loggerMock.Object);
     }
 
     [Fact]
     public async Task Handle_ShouldDeleteAccount_WhenAccountExists()
     {
-        // Arrange
         var accountId = Guid.NewGuid();
         var account = Account.Create(Guid.NewGuid(), Money.Zero(Currency.BRL), Money.Zero(Currency.BRL));
         typeof(Account).GetProperty("Id")!.SetValue(account, accountId);
@@ -39,11 +38,7 @@ public class DeleteAccountHandleTests
         
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
-
-        // Act
         var result = await _handler.Handle(query, CancellationToken.None);
-
-        // Assert
         result.Should().Be(Unit.Value);
         account.IsDeleted.Should().BeTrue();
         

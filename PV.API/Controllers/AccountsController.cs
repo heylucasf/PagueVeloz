@@ -1,5 +1,4 @@
-﻿using FluentValidation;
-using MediatR;
+﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Accounts.Commands;
@@ -12,16 +11,13 @@ namespace PV.API.Controllers;
 [Route("api/accounts")]
 public class AccountsController : ControllerBase
 {
-
     private readonly IMediator _mediator;
-    private readonly ILogger<AccountsController> _logger;
+    private readonly Serilog.ILogger _logger;
 
-
-    public AccountsController(IMediator mediator, ILogger<AccountsController> logger)
+    public AccountsController(IMediator mediator, Serilog.ILogger logger)
     {
         _mediator = mediator;
         _logger = logger;
-
     }
 
     [HttpPost]
@@ -36,13 +32,13 @@ public class AccountsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao criar conta");
+            _logger.Warning(ex, "[ACCOUNT] Erro de dom�nio ao criar conta");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao criar conta");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[ACCOUNT] Erro ao criar conta");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -60,13 +56,13 @@ public class AccountsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogError(ex, "Erro ao obter a Conta por ID");
+            _logger.Error(ex, "[ACCOUNT] Erro ao obter a Conta por ID");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao obter a Conta por ID");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[ACCOUNT] Erro ao obter a Conta por ID");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -83,13 +79,13 @@ public class AccountsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogError(ex, "Erro ao obter Contas por Client ID");
+            _logger.Error(ex, "[ACCOUNT] Erro ao obter Contas por Client ID");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao obter Contas por Client ID");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[ACCOUNT] Erro ao obter Contas por Client ID");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -106,13 +102,13 @@ public class AccountsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao atualizar conta");
+            _logger.Warning(ex, "[ACCOUNT] Erro de dom�nio ao atualizar conta");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao atualizar conta");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[ACCOUNT] Erro ao atualizar conta");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -125,21 +121,21 @@ public class AccountsController : ControllerBase
         try
         {
             await _mediator.Send(new DeleteAccountQuery(id), cancellationToken);
-            return Ok(new { message = "Conta excluída com sucesso" });
+            return Ok(new { message = "Conta exclu�da com sucesso" });
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao excluir conta");
+            _logger.Warning(ex, "[ACCOUNT] Erro de dom�nio ao excluir conta");
             return BadRequest(new { error = ex.Message });
         }
         catch (KeyNotFoundException)
         {
-            return NotFound(new { error = "Conta não encontrada" });
+            return NotFound(new { error = "Conta n�o encontrada" });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao excluir conta");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[ACCOUNT] Erro ao excluir conta");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 
@@ -156,17 +152,17 @@ public class AccountsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao restaurar conta");
+            _logger.Warning(ex, "[ACCOUNT] Erro de dom�nio ao restaurar conta");
             return BadRequest(new { error = ex.Message });
         }
         catch (KeyNotFoundException)
         {
-            return NotFound(new { error = "Conta não encontrada" });
+            return NotFound(new { error = "Conta n�o encontrada" });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao restaurar conta");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "[ACCOUNT] Erro ao restaurar conta");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi��o" });
         }
     }
 }

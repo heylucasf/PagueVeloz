@@ -15,7 +15,7 @@ Este projeto implementa boas praticas com **Clean Architecture** e **S.O.L.I.D**
 ## 🚀 Características
 
 - **Clean Architecture** com clara separação de responsabilidades
-- **CQRS Pattern** usando EF para Querys
+- **CQRS Pattern** usando MediatR
 - **API** Com .NET 9
 - **Entity Framework Core** Com SQL Server
 - **Structured Logging** Com Serilog
@@ -24,7 +24,8 @@ Este projeto implementa boas praticas com **Clean Architecture** e **S.O.L.I.D**
 - **Unit e Integration Tests** Com xUnit
 - **Docker Support** com docker-compose
 - **Swagger Documentation** para exploração da API
-- **Pre-seeded Data** para teste imediato.
+- **Retry com Backoff Exponencial** para resiliência
+- **Controle de Concorrência** com Optimistic Locking (RowVersion)
 
 ## 📋 Endpoints da API
 
@@ -34,24 +35,26 @@ Este projeto implementa boas praticas com **Clean Architecture** e **S.O.L.I.D**
 ### Clients
 - `POST /api/clients` - Cria um novo Cliente.
 - `GET /api/clients` - Retorna todos os Clientes.
-- `GET /api/clients/{id}` - Retorna o Cliente pelo ID.
-- `PUT /api/clients/{id}` - Atualiza o nome do Cliente pelo ID.
-- `DELETE /api/clients/{id}` - Deleta o Cliente pelo ID.
+- `GET /api/clients/{document}` - Retorna o Cliente pelo Documento.
+- `PUT /api/clients/{id}` - Atualiza o nome e documento do Cliente pelo ID.
+- `DELETE /api/clients/{id}` - Deleta o Cliente pelo ID (soft delete).
+- `PATCH /api/clients/{id}/restore` - Restaura um Cliente deletado.
 
 ### Accounts
-- `POST api/accounts` - Cria uma nova conta para o Cliente.
+- `POST /api/accounts` - Cria uma nova conta para o Cliente.
 - `GET /api/accounts/{id}` - Retorna a conta pelo ID.
-- `GET /api/clients/{clientId}/accounts` - Retorna as contas do Cliente.
+- `GET /api/clients/{clientId}/accounts` - Retorna todas as contas do Cliente.
 - `PUT /api/accounts/{id}` - Atualiza o status da conta pelo ID.
-- `DELETE /api/accounts/{id}` - Deleta a conta pelo ID.
+- `DELETE /api/accounts/{id}` - Deleta a conta pelo ID (soft delete).
+- `PATCH /api/accounts/{id}/restore` - Restaura uma conta deletada.
 
 ### Transactions
 - `POST /api/transactions` - Cria uma nova transação.
 - `GET /api/transactions/{id}` - Retorna a transação pelo ID.
 
-### Transactions Events
-- `GET /api/transactions/{transactionId}/events` - Retorna o evento da transação pelo ID.
-- `POST /api/transactions/{transactionId}/events` - Adiciona o evento da transação.
+### Transaction Events
+- `POST /api/transactions/events` - Cria um novo evento de transação.
+- `GET /api/transactions/events` - Retorna eventos de transação por TransactionId (query parameter).
 
 
 ## 🛠️ Pré-Requisitos
@@ -62,7 +65,7 @@ Este projeto implementa boas praticas com **Clean Architecture** e **S.O.L.I.D**
 
 ## 🚀 Iniciando
 
-### Opção 1: Usando Docker (Recomandado)
+### Opção 1: Usando Docker (Recomendado)
 
 1. **Clone o Repositório**
    ```bash
@@ -89,13 +92,13 @@ Este projeto implementa boas praticas com **Clean Architecture** e **S.O.L.I.D**
 
 ### Opção 2: Local
 
-1. **Clone o Respositório**
+1. **Clone o Repositório**
    ```bash
    git clone <repository-url>
    cd PagueVeloz
    ```
 
-2. **Restaurar dependencias**
+2. **Restaurar dependências**
    ```bash
    dotnet restore
    ```
@@ -107,12 +110,12 @@ Este projeto implementa boas praticas com **Clean Architecture** e **S.O.L.I.D**
    dotnet ef database update --project PV.Infrastructure --startup-project PV.API
    ```
 
-5. **Rode a aplicação**
+4. **Rode a aplicação**
    ```bash
    dotnet run --project PV.API
    ```
 
-6. **Acesso da API**
+5. **Acesso da API**
    - Health Check: http://localhost:7057/health ou http://localhost:5086/health
    - Swagger: https://localhost:7057/swagger
    - API: https://localhost:7057 ou http://localhost:5086
@@ -185,16 +188,17 @@ curl -X GET "http://localhost:8080/api/clients/{document}" \
      -H "Content-Type: application/json"
 ```
 
-### Altera o nome do Cliente por ID.
+### Altera o nome do Cliente por ID
 ```bash
 curl -X PUT "http://localhost:8080/api/clients/{id}" \
-     -H "Content-Type: application/json"
-     d '{
-       "name": "Fulano de tal"
+     -H "Content-Type: application/json" \
+     -d '{
+       "name": "Fulano de tal",
+       "document": "12345678900"
      }'
 ```
 
-### Deleta o Cliente por ID.
+### Deleta o Cliente por ID
 ```bash
 curl -X DELETE "http://localhost:8080/api/clients/{id}" \
      -H "Content-Type: application/json"
@@ -212,38 +216,39 @@ curl -X POST "http://localhost:8080/api/accounts" \
      }'
 ```
 
-### Retorna a conta por ID.
+### Retorna a conta por ID
 ```bash
 curl -X GET "http://localhost:8080/api/accounts/{id}" \
      -H "Content-Type: application/json"
 ```
 
-### Retorna todas as Conta do Client por ID.
+### Retorna todas as Contas do Cliente por ID
 ```bash
 curl -X GET "http://localhost:8080/api/clients/{clientId}/accounts" \
      -H "Content-Type: application/json"
 ```
 
-### Altera o status da Conta por ID.
+### Altera o status da Conta por ID
 ```bash
 curl -X PUT "http://localhost:8080/api/accounts/{id}" \
-     -H "Content-Type: application/json"
-     d '{
+     -H "Content-Type: application/json" \
+     -d '{
        "status": "active"
      }'
 ```
 
-### Deleta a Conta por ID.
+### Deleta a Conta por ID
 ```bash
 curl -X DELETE "http://localhost:8080/api/accounts/{id}" \
      -H "Content-Type: application/json"
 ```
 
-### Registra uma nova Transação - Credito
+### Registra uma nova Transação - Crédito
 ```bash
 curl -X POST "http://localhost:8080/api/transactions" \
      -H "Content-Type: application/json" \
      -d '{
+        "referenceId": "TXN-001",
         "operation": "credit",
         "accountId": "GUID",
         "amount": 1000,
@@ -259,6 +264,7 @@ curl -X POST "http://localhost:8080/api/transactions" \
 curl -X POST "http://localhost:8080/api/transactions" \
      -H "Content-Type: application/json" \
      -d '{
+        "referenceId": "TXN-002",
         "operation": "debit",
         "accountId": "GUID",
         "amount": 50,
@@ -274,6 +280,7 @@ curl -X POST "http://localhost:8080/api/transactions" \
 curl -X POST "http://localhost:8080/api/transactions" \
      -H "Content-Type: application/json" \
      -d '{
+        "referenceId": "TXN-003",
         "operation": "reserve",
         "accountId": "GUID",
         "amount": 1000,
@@ -284,11 +291,12 @@ curl -X POST "http://localhost:8080/api/transactions" \
      }'
 ```
 
-### Registra uma nova Transação - Capturar (pega o que está no reserva)
+### Registra uma nova Transação - Capturar (pega o que está na reserva)
 ```bash
 curl -X POST "http://localhost:8080/api/transactions" \
      -H "Content-Type: application/json" \
      -d '{
+        "referenceId": "TXN-004",
         "operation": "capture",
         "accountId": "GUID",
         "amount": 100,
@@ -299,22 +307,40 @@ curl -X POST "http://localhost:8080/api/transactions" \
      }'
 ```
 
-### Registra uma nova Transação - Reverter (reverte transação de Débito e Credito)
+### Registra uma nova Transação - Reverter (reverte transação de Débito e Crédito)
 ```bash
 curl -X POST "http://localhost:8080/api/transactions" \
      -H "Content-Type: application/json" \
      -d '{
+        "referenceId": "TXN-005",
         "operation": "reversal",
         "accountId": "GUID",
         "amount": 1000,
         "currency": "BRL",
         "metadata": {
-          "original_reference": "TXN-"
+          "original_reference": "TXN-001"
         }
      }'
 ```
 
-## 🧪 Rodando os Teste
+### Registra uma nova Transação - Transferência
+```bash
+curl -X POST "http://localhost:8080/api/transactions" \
+     -H "Content-Type: application/json" \
+     -d '{
+        "referenceId": "TXN-006",
+        "operation": "transfer",
+        "accountId": "GUID CONTA ORIGEM",
+        "amount": 500,
+        "currency": "BRL",
+        "metadata": {
+          "target_account_id": "GUID CONTA DESTINO",
+          "description": "Transferência entre contas"
+        }
+     }'
+```
+
+## 🧪 Rodando os Testes
 
 ### Rode todos os Testes
 ```bash
@@ -323,16 +349,12 @@ dotnet test
 
 ### Rode com Coverage
 ```bash
-dotnet test --collect:"XPlat Code Coverage"
+powershell -ExecutionPolicy Bypass -File run_coverage.ps1
 ```
 
-### Rode um Teste especifico
+### Rode um Teste específico
 ```bash
-# Apenas teste de integração
-dotnet test --filter "Category=Integration"
-
-# Apenas testes unitarios
-dotnet test --filter "Category=Unit"
+dotnet test --filter "FullyQualifiedName~CreateTransactionHandleTests"
 ```
 
 ## 📁 Estrutura do Projeto
@@ -345,31 +367,34 @@ PagueVeloz/
 │   ├── Dockerfile                   # Dockerfile específico da API
 │   └── Program.cs                   # Ponto de entrada da aplicação
 ├── PV.Application/                  # Camada de Aplicação (DTOs, Services)
-│   ├── UseCases/                    # Casos de Uso de negocio da aplicação
+│   ├── DTOs/                        # Data Transfer Objects
+│   └── UseCases/                    # Casos de Uso de negócio da aplicação
 ├── PV.Domain/                       # Camada de Domínio (Entities, Interfaces)
 │   ├── Entities/                    # Entidades de domínio
 │   ├── Enums/                       # Padrões Enums da aplicação
-│   ├── Exceptions/                  # Casos de excessões da aplicação
+│   ├── Exceptions/                  # Casos de exceções da aplicação
 │   ├── Interfaces/                  # Interfaces de repositórios
 │   └── ValueObjects/                # Valores e validações de valores da aplicação
 ├── PV.Infrastructure/               # Camada de Infraestrutura (Data, Repositories)
 │   ├── Data/                        # DbContext e configuração EF Core
-|        └── Configurations/         # Configuração EF Core
+│   │   └── Configurations/          # Configuração EF Core
 │   ├── Migrations/                  # Migrações do banco de dados
 │   └── Repositories/                # Implementações dos repositórios
 ├── PV.Services.Tests/               # Projetos de teste
-│   ├── Unit/                        # Testes unitários
-│   └── Integration/                 # Testes de integração
+│   ├── Unitario/                    # Testes unitários
+│   └── Integracao/                  # Testes de integração
+├── docker-compose.yml               # Configuração Docker Compose
+├── run_coverage.ps1                 # Script para rodar cobertura de testes
 └── README.md                        # Este arquivo
 ```
 
 ## 🔧 Configuração
 
-### Variaveis de Ambiente
+### Variáveis de Ambiente
 
 - `ASPNETCORE_ENVIRONMENT`: Environment (Development/Production)
 - `ConnectionStrings__DefaultConnection`: Conexão Database
-- `ASPNETCORE_URLS`: URLs que a aplicação ve
+- `ASPNETCORE_URLS`: URLs que a aplicação vê
 
 ### Configuração de Logs
 
@@ -396,6 +421,7 @@ Os arquivos de registro são armazenados no diretório `logs/`.
 
 ## 🔐 Notas de Segurança
 
-- Basic authentication is implemented (extend with JWT for production)
-- Input validation with FluentValidation
-- Global exception handling to prevent information leakage
+- Input validation com FluentValidation
+- Global exception handling para prevenir vazamento de informações
+- Controle de concorrência com Optimistic Locking
+- Idempotência garantida via reference_id

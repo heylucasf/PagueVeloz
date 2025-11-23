@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage;
 using PV.Domain.Interfaces;
 using PV.Infrastructure.Data;
 

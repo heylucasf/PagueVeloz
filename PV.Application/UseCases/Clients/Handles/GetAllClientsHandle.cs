@@ -1,17 +1,17 @@
-﻿using MediatR;
-using Microsoft.Extensions.Logging;
+using MediatR;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Clients.Queries;
 using PV.Domain.Interfaces;
+using Serilog;
 
 namespace PV.Application.UseCases.Clients.Handles
 {
     public class GetAllClientsHandle : IRequestHandler<GetAllClientsQuery, IEnumerable<ClientResponseDto>>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly ILogger<GetAllClientsHandle> _logger;
+        private readonly ILogger _logger;
 
-        public GetAllClientsHandle(IUnitOfWork unitOfWork, ILogger<GetAllClientsHandle> logger)
+        public GetAllClientsHandle(IUnitOfWork unitOfWork, ILogger logger)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;

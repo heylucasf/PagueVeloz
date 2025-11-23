@@ -1,19 +1,19 @@
-﻿using MediatR;
-using Microsoft.Extensions.Logging;
+using MediatR;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Accounts.Queries;
 using PV.Domain.Interfaces;
+using Serilog;
 
 namespace PV.Application.UseCases.Accounts.Handles
 {
     public class GetAllAccountsByClientIdHandle : IRequestHandler<GetAllAccountsByClientIdQuery, List<AccountResponseDto>>
     {
         readonly IUnitOfWork _unitOfWork;
-        readonly ILogger logger;
-        public GetAllAccountsByClientIdHandle(IUnitOfWork unitOfWork, ILogger<GetAllAccountsByClientIdHandle> logger)
+        readonly ILogger _logger;
+        public GetAllAccountsByClientIdHandle(IUnitOfWork unitOfWork, ILogger logger)
         {
             _unitOfWork = unitOfWork;
-            this.logger = logger;
+            _logger = logger;
         }
 
         public async Task<List<AccountResponseDto>> Handle(GetAllAccountsByClientIdQuery request, CancellationToken cancellationToken)

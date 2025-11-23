@@ -1,4 +1,4 @@
-﻿namespace PV.Domain.Interfaces;
+namespace PV.Domain.Interfaces;
 
 public interface IUnitOfWork : IAsyncDisposable
 {

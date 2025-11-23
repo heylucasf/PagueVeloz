@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 
 namespace PV.Application.UseCases.Clients.Queries
 {

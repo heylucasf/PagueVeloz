@@ -17,10 +17,7 @@ public class TransactionsControllerTests : IClassFixture<CustomWebApplicationFac
     [Fact]
     public async Task GetTransactionById_ShouldReturnNotFound_WhenTransactionDoesNotExist()
     {
-        // Act
         var response = await _client.GetAsync($"/api/transactions/{Guid.NewGuid()}");
-
-        // Assert
         response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.NotFound);
     }
 }

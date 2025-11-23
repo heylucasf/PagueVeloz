@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Microsoft.Extensions.Logging;
+﻿using FluentAssertions;
+using Serilog;
 using Moq;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Accounts.Commands;
@@ -14,20 +14,19 @@ namespace PV.Services.Tests.Unitario;
 public class CreateAccountHandleTests
 {
     private readonly Mock<IUnitOfWork> _uowMock;
-    private readonly Mock<ILogger<CreateAccountHandle>> _loggerMock;
+    private readonly Mock<ILogger> _loggerMock;
     private readonly CreateAccountHandle _handler;
 
     public CreateAccountHandleTests()
     {
         _uowMock = new Mock<IUnitOfWork>();
-        _loggerMock = new Mock<ILogger<CreateAccountHandle>>();
+        _loggerMock = new Mock<ILogger>();
         _handler = new CreateAccountHandle(_uowMock.Object, _loggerMock.Object);
     }
 
     [Fact]
     public async Task Handle_ShouldCreateAccount_WhenCommandIsValid()
     {
-        // Arrange
         var command = new CreateAccountCommand
         {
             ClientId = Guid.NewGuid(),
@@ -40,11 +39,7 @@ public class CreateAccountHandleTests
             .Returns(Task.CompletedTask);
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
-
-        // Act
         var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
         result.Should().NotBeNull();
         result.Balance.Should().Be(100);
         result.CreditLimit.Should().Be(500);

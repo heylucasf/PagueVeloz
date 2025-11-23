@@ -1,16 +1,16 @@
-﻿using MediatR;
-using Microsoft.Extensions.Logging;
+using MediatR;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Transactions.Queries;
 using PV.Domain.Interfaces;
+using Serilog;
 
 namespace PV.Application.UseCases.Transactions.Handles
 {
     public class GetTransactionByIdHandle : IRequestHandler<GetTransactionByIdQuery, TransactionResponseDto>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly ILogger<GetTransactionByIdHandle> _logger;
-        public GetTransactionByIdHandle(IUnitOfWork unitOfWork, ILogger<GetTransactionByIdHandle> logger)
+        private readonly ILogger _logger;
+        public GetTransactionByIdHandle(IUnitOfWork unitOfWork, ILogger logger)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;

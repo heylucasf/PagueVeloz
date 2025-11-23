@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using PV.Application.DTOs;
 
 namespace PV.Application.UseCases.Transactions.Queries

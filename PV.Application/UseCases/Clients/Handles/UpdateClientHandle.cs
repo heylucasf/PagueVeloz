@@ -1,17 +1,17 @@
-﻿using MediatR;
-using Microsoft.Extensions.Logging;
+using MediatR;
 using PV.Application.DTOs;
 using PV.Application.UseCases.Clients.Commands;
 using PV.Domain.Interfaces;
+using Serilog;
 
 namespace PV.Application.UseCases.Clients.Handles
 {
     public class UpdateClientHandle : IRequestHandler<UpdateClientCommand, ClientResponseDto>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly ILogger<UpdateClientHandle> _logger;
+        private readonly ILogger _logger;
 
-        public UpdateClientHandle(IUnitOfWork unitOfWork, ILogger<UpdateClientHandle> logger)
+        public UpdateClientHandle(IUnitOfWork unitOfWork, ILogger logger)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;
@@ -21,14 +21,14 @@ namespace PV.Application.UseCases.Clients.Handles
         {
             var clientToUpdate = await _unitOfWork.Clients.GetByIdForUpdateDeleteAsync(command.Id, cancellationToken);
             if (clientToUpdate == null)
-                throw new KeyNotFoundException($"Cliente não encontrado: {command.Id}");
+                throw new KeyNotFoundException($"Cliente n�o encontrado: {command.Id}");
 
             clientToUpdate.Update(command.Name, command.Document);
 
             _unitOfWork.Clients.Update(clientToUpdate);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation("Cliente atualizado: {ClientId}", clientToUpdate.Id);
+            _logger.Information("[CLIENT] Cliente atualizado - Id: {ClientId}", clientToUpdate.Id);
 
             return ClientResponseDto.FromClient(clientToUpdate);
         }

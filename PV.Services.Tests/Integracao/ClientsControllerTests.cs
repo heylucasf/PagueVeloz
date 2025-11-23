@@ -26,20 +26,14 @@ public class ClientsControllerTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task GetAllClients_ShouldReturnOk()
     {
-        // Act
         var response = await _client.GetAsync("/api/clients");
-
-        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task GetClientByDocument_ShouldReturnNotFound_WhenClientDoesNotExist()
     {
-        // Act
         var response = await _client.GetAsync("/api/clients/document/00000000000");
-
-        // Assert - Either OK with null or NotFound is acceptable
         response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.NotFound);
     }
 }

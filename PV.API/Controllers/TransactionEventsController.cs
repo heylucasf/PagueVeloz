@@ -1,5 +1,4 @@
-using FluentValidation;
-using MediatR;
+ï»¿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using PV.Application.DTOs;
 using PV.Application.UseCases.TransactionEvents.Commands;
@@ -13,9 +12,9 @@ namespace PV.API.Controllers;
 public class TransactionEventsController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly ILogger<TransactionEventsController> _logger;
+    private readonly Serilog.ILogger _logger;
 
-    public TransactionEventsController(IMediator mediator, ILogger<TransactionEventsController> logger)
+    public TransactionEventsController(IMediator mediator, Serilog.ILogger logger)
     {
         _mediator = mediator;
         _logger = logger;
@@ -34,13 +33,13 @@ public class TransactionEventsController : ControllerBase
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Erro de domínio ao criar evento de transação");
+            _logger.Warning(ex, "Erro de dom?nio ao criar evento de transa??o");
             return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Erro ao criar evento de transação");
-            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+            _logger.Error(ex, "Erro ao criar evento de transa??o");
+            return StatusCode(500, new { error = "Erro interno ao processar requisi??o" });
         }
     }
 

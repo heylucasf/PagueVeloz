@@ -1,21 +1,19 @@
 using MediatR;
-using Microsoft.Extensions.Logging;
+using PV.Application.DTOs;
 using PV.Application.UseCases.Accounts.Commands;
 using PV.Domain.Entities;
 using PV.Domain.Interfaces;
 using PV.Domain.ValueObjects;
-using System.Threading;
-using System.Threading.Tasks;
-using PV.Application.DTOs;
+using Serilog;
 
 namespace PV.Application.UseCases.Accounts.Handles;
 
 public class CreateAccountHandle : IRequestHandler<CreateAccountCommand, AccountResponseDto>
 {
     private readonly IUnitOfWork _uow;
-    private readonly ILogger<CreateAccountHandle> _logger;
+    private readonly ILogger _logger;
 
-    public CreateAccountHandle(IUnitOfWork uow, ILogger<CreateAccountHandle> logger)
+    public CreateAccountHandle(IUnitOfWork uow, ILogger logger)
     {
         _uow = uow;
         _logger = logger;
@@ -32,8 +30,7 @@ public class CreateAccountHandle : IRequestHandler<CreateAccountCommand, Account
         await _uow.Accounts.AddAsync(account, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Conta criada: {AccountId} para Cliente: {ClientId}", 
-            account.Id, command.ClientId);
+        _logger.Information("[ACCOUNT] Conta criada: {AccountId} para Cliente: {ClientId}", account.Id, command.ClientId);
 
         return AccountResponseDto.FromAccount(account);
     }

@@ -1,5 +1,5 @@
-using FluentAssertions;
-using Microsoft.Extensions.Logging;
+﻿using FluentAssertions;
+using Serilog;
 using Moq;
 using PV.Application.UseCases.Accounts.Handles;
 using PV.Application.UseCases.Accounts.Queries;
@@ -13,20 +13,19 @@ namespace PV.Services.Tests.Unitario;
 public class GetAllAccountsByClientIdHandleTests
 {
     private readonly Mock<IUnitOfWork> _uowMock;
-    private readonly Mock<ILogger<GetAllAccountsByClientIdHandle>> _loggerMock;
+    private readonly Mock<ILogger> _loggerMock;
     private readonly GetAllAccountsByClientIdHandle _handler;
 
     public GetAllAccountsByClientIdHandleTests()
     {
         _uowMock = new Mock<IUnitOfWork>();
-        _loggerMock = new Mock<ILogger<GetAllAccountsByClientIdHandle>>();
+        _loggerMock = new Mock<ILogger>();
         _handler = new GetAllAccountsByClientIdHandle(_uowMock.Object, _loggerMock.Object);
     }
 
     [Fact]
     public async Task Handle_ShouldReturnAccounts_WhenClientHasAccounts()
     {
-        // Arrange
         var clientId = Guid.NewGuid();
         var accounts = new List<Account>
         {
@@ -38,11 +37,7 @@ public class GetAllAccountsByClientIdHandleTests
 
         _uowMock.Setup(u => u.Accounts.GetByClientIdAsync(clientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(accounts);
-
-        // Act
         var result = await _handler.Handle(query, CancellationToken.None);
-
-        // Assert
         result.Should().HaveCount(2);
         result.All(a => a.ClientId == clientId).Should().BeTrue();
     }

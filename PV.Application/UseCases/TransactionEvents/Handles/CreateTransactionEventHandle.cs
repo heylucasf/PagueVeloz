@@ -1,19 +1,19 @@
 using MediatR;
-using Microsoft.Extensions.Logging;
 using PV.Application.DTOs;
 using PV.Application.UseCases.TransactionEvents.Commands;
 using PV.Domain.Entities;
 using PV.Domain.Exceptions;
 using PV.Domain.Interfaces;
+using Serilog;
 
 namespace PV.Application.UseCases.TransactionEvents.Handles;
 
 public class CreateTransactionEventHandle : IRequestHandler<CreateTransactionEventCommand, TransactionEventResponseDto>
 {
     private readonly IUnitOfWork _uow;
-    private readonly ILogger<CreateTransactionEventHandle> _logger;
+    private readonly ILogger _logger;
 
-    public CreateTransactionEventHandle(IUnitOfWork uow, ILogger<CreateTransactionEventHandle> logger)
+    public CreateTransactionEventHandle(IUnitOfWork uow, ILogger logger)
     {
         _uow = uow;
         _logger = logger;
@@ -36,8 +36,7 @@ public class CreateTransactionEventHandle : IRequestHandler<CreateTransactionEve
         await _uow.TransactionEvents.AddAsync(transactionEvent, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Evento de transação criado: {EventId} - {EventType}", 
-            transactionEvent.Id, transactionEvent.EventType);
+        _logger.Information("[TRANSACTION EVENT] Evento de transação criado: {EventId} - {EventType}", transactionEvent.Id, transactionEvent.EventType);
 
         return TransactionEventResponseDto.FromTransactionEvent(transactionEvent);
     }

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PV.Domain.Entities;
 using PV.Domain.Interfaces;
 using PV.Infrastructure.Data;

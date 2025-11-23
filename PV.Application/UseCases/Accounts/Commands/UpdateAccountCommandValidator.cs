@@ -1,4 +1,4 @@
-Ôªøusing FluentValidation;
+using FluentValidation;
 using PV.Domain.Enums;
 
 namespace PV.Application.UseCases.Accounts.Commands
@@ -8,9 +8,9 @@ namespace PV.Application.UseCases.Accounts.Commands
         public UpdateAccountCommandValidator()
         {
             RuleFor(x => x.Status)
-                .NotEmpty().WithMessage("Status √© obrigat√≥rio")
+                .NotEmpty().WithMessage("Status È obrigatÛrio")
                 .Must(status => Enum.TryParse<AccountStatus>(status, true, out _))
-                .WithMessage("Status inv√°lido. Valores permitidos: Active, Inactive, Blocked, Closed");
+                .WithMessage("Status inv·lido. Valores permitidos: Active, Inactive, Blocked, Closed");
         }
     }
 }
