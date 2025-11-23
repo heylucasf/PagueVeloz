@@ -43,9 +43,4 @@ public class TransactionsRepository : ITransactionsRepository
     {
         _context.Transactions.Update(entity);
     }
-
-    public void Remove(Transaction entity)
-    {
-        _context.Transactions.Remove(entity);
-    }
 }

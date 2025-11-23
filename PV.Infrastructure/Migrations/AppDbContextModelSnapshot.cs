@@ -124,6 +124,10 @@ namespace PV.Infrastructure.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("reference_id");
 
+                    b.Property<int>("Retrys")
+                        .HasColumnType("int")
+                        .HasColumnName("retrys");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -132,10 +136,7 @@ namespace PV.Infrastructure.Migrations
 
                     b.Property<int>("TransactionTypeId")
                         .HasColumnType("int")
-                        .HasColumnName("TransactionTypeId");
-
-                    b.Property<int?>("TransactionTypeId1")
-                        .HasColumnType("int");
+                        .HasColumnName("transaction_type_id");
 
                     b.HasKey("Id");
 
@@ -145,8 +146,6 @@ namespace PV.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("TransactionTypeId");
-
-                    b.HasIndex("TransactionTypeId1");
 
                     b.ToTable("Transactions", (string)null);
                 });
@@ -366,14 +365,11 @@ namespace PV.Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("PV.Domain.Entities.TransactionType", "TransactionType")
-                        .WithMany()
-                        .HasForeignKey("TransactionTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PV.Domain.Entities.TransactionType", null)
                         .WithMany("Transactions")
-                        .HasForeignKey("TransactionTypeId1");
+                        .HasForeignKey("TransactionTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Transactions_TransactionTypes_TransactionTypeId");
 
                     b.OwnsOne("PV.Domain.ValueObjects.Money", "Amount", b1 =>
                         {

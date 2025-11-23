@@ -1,7 +1,10 @@
 ﻿using FluentValidation;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using PV.Application.UseCases.Transactions;
+using PV.Application.DTOs;
 using PV.Application.UseCases.Transactions.Commands;
+using PV.Application.UseCases.Transactions.Handles;
+using PV.Application.UseCases.Transactions.Queries;
 using PV.Domain.Exceptions;
 
 namespace PV.API.Controllers;
@@ -10,45 +13,24 @@ namespace PV.API.Controllers;
 [Route("api/transactions")]
 public class TransactionsController : ControllerBase
 {
-    private readonly CreateTransactionUseCase _createTransactionUseCase;
-    private readonly IValidator<CreateTransactionCommand> _validator;
+    private readonly IMediator _mediator;
     private readonly ILogger<TransactionsController> _logger;
 
-    public TransactionsController(
-        CreateTransactionUseCase createTransactionUseCase,
-        IValidator<CreateTransactionCommand> validator,
-        ILogger<TransactionsController> logger)
+    public TransactionsController(IMediator mediator, ILogger<TransactionsController> logger)
     {
-        _createTransactionUseCase = createTransactionUseCase;
-        _validator = validator;
+        _mediator = mediator;
         _logger = logger;
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(TransactionResultUseCase), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(TransactionResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Process(
-        [FromBody] CreateTransactionCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Process([FromBody] CreateTransactionCommand command, CancellationToken cancellationToken)
     {
         try
         {
-            var validationResult = await _validator.ValidateAsync(command, cancellationToken);
-            if (!validationResult.IsValid)
-            {
-                return BadRequest(new
-                {
-                    errors = validationResult.Errors.Select(e => new
-                    {
-                        field = e.PropertyName,
-                        message = e.ErrorMessage
-                    })
-                });
-            }
-
-            var result = await _createTransactionUseCase.ExecuteAsync(command, cancellationToken);
-
+            var result = await _mediator.Send(command, cancellationToken);
             return Ok(result);
         }
         catch (DomainException ex)
@@ -66,9 +48,25 @@ public class TransactionsController : ControllerBase
     [HttpGet("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetById(Guid id)
+    [ProducesResponseType(typeof(IEnumerable<TransactionResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        // TODO: Implementar GetTransactionByIdUseCase
-        return Ok(new { message = "Implementar query use case" });
+        try
+        {
+            var result = await _mediator.Send(new GetTransactionByIdQuery(id), cancellationToken);
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogError(ex, "Erro ao obter a transação");
+            return BadRequest(new { error = ex.Message
+        });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao obter a transação");
+            return StatusCode(500, new { error = "Erro interno ao processar requisição" });
+        }
     }
 }

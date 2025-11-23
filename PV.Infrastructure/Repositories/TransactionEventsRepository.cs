@@ -33,14 +33,4 @@ public class TransactionEventsRepository : ITransactionEventsRepository
     {
         return await _context.TransactionEvents.AsNoTracking().ToListAsync(cancellationToken);
     }
-
-    public void Remove(TransactionEvent entity)
-    {
-        _context.TransactionEvents.Remove(entity);
-    }
-
-    public void Update(TransactionEvent entity)
-    {
-        _context.TransactionEvents.Update(entity);
-    }
 }

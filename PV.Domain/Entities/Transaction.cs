@@ -14,6 +14,7 @@ public class Transaction
     public TransactionStatus Status { get; private set; }
     public string? ErrorMessage { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public int Retrys { get; set; }
     public Account Account { get; private set; } = null!;
     public TransactionType TransactionType { get; private set; } = null!;
     public ICollection<TransactionEvent> TransactionEvents { get; private set; } = new List<TransactionEvent>();

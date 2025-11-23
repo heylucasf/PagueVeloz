@@ -9,5 +9,4 @@ public interface ITransactionsRepository
     Task<IEnumerable<Transaction>> GetByAccountIdAsync(Guid accountId, CancellationToken cancellationToken);
     Task AddAsync(Transaction transaction, CancellationToken cancellationToken);
     void Update(Transaction transaction);
-    void Remove(Transaction transaction);
 }

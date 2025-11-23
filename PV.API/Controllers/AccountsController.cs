@@ -1,8 +1,9 @@
 ﻿using FluentValidation;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using PV.Application.UseCases.Accounts;
+using PV.Application.DTOs;
 using PV.Application.UseCases.Accounts.Commands;
-using PV.Application.UseCases.Clients;
+using PV.Application.UseCases.Accounts.Queries;
 using PV.Domain.Exceptions;
 
 namespace PV.API.Controllers;
@@ -11,60 +12,26 @@ namespace PV.API.Controllers;
 [Route("api/accounts")]
 public class AccountsController : ControllerBase
 {
-    private readonly CreateAccountUseCase _createAccountUseCase;
-    private readonly IValidator<CreateAccountCommand> _createValidator;
-    private readonly ILogger<AccountsController> _logger;
-    private readonly GetAccountByIdUseCase _getAccountByIdUseCase;
-    private readonly GetAllAccountsByClientIdUseCase _getAccountsByClientIdUseCase;
-    private readonly IValidator<UpdateAccountCommand> _updateValidator;
-    private readonly UpdateAccountUseCase _updateAccountUseCase;
-    private readonly DeleteAccountUseCase _deleteAccountUseCase;
-    private readonly RestoreAccountUseCase _restoreAccountUseCase;
 
-    public AccountsController(
-        CreateAccountUseCase createAccountUseCase,
-        IValidator<CreateAccountCommand> createValidator,
-        ILogger<AccountsController> logger,
-        GetAccountByIdUseCase getAccountByIdUseCase,
-        GetAllAccountsByClientIdUseCase getAllAccountsByClientIdUseCase,
-        IValidator<UpdateAccountCommand> updateValidator,
-        UpdateAccountUseCase updateAccountUseCase,
-        DeleteAccountUseCase deleteAccountUseCase,
-        RestoreAccountUseCase restoreAccountUseCase)
+    private readonly IMediator _mediator;
+    private readonly ILogger<AccountsController> _logger;
+
+
+    public AccountsController(IMediator mediator, ILogger<AccountsController> logger)
     {
-        _createAccountUseCase = createAccountUseCase;
-        _createValidator = createValidator;
+        _mediator = mediator;
         _logger = logger;
-        _getAccountByIdUseCase = getAccountByIdUseCase;
-        _getAccountsByClientIdUseCase = getAllAccountsByClientIdUseCase;
-        _updateValidator = updateValidator;
-        _updateAccountUseCase = updateAccountUseCase;
-        _deleteAccountUseCase = deleteAccountUseCase;
-        _restoreAccountUseCase = restoreAccountUseCase;
 
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(AccountResult), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(AccountResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create([FromBody] CreateAccountCommand command, CancellationToken cancellationToken)
     {
         try
         {
-            var validationResult = await _createValidator.ValidateAsync(command, cancellationToken);
-            if (!validationResult.IsValid)
-            {
-                return BadRequest(new
-                {
-                    errors = validationResult.Errors.Select(e => new
-                    {
-                        field = e.PropertyName,
-                        message = e.ErrorMessage
-                    })
-                });
-            }
-
-            var result = await _createAccountUseCase.ExecuteAsync(command, cancellationToken);
+            var result = await _mediator.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
         catch (DomainException ex)
@@ -86,7 +53,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            var result = await _getAccountByIdUseCase.ExecuteAsync(id, cancellationToken);
+            var result = await _mediator.Send(new GetAccountByIdQuery(id), cancellationToken);
             if (result == null) return NotFound();
 
             return Ok(result);
@@ -110,7 +77,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            var results = await _getAccountsByClientIdUseCase.ExecuteAsync(clientId, cancellationToken);
+            var results = await _mediator.Send(new GetAllAccountsByClientIdQuery(clientId), cancellationToken);
             if (results == null) return NotFound();
             return Ok(results);
         }
@@ -126,28 +93,15 @@ public class AccountsController : ControllerBase
         }
     }
 
-    [HttpPatch("{id}")]
+    [HttpPut("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateAccount(Guid id, [FromBody] UpdateAccountCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAccount(Guid id, [FromBody] UpdateAccountRequestDto command, CancellationToken cancellationToken)
     {
         try
         {
-            var validationResult = await _updateValidator.ValidateAsync(command, cancellationToken);
-            if (!validationResult.IsValid)
-            {
-                return BadRequest(new
-                {
-                    errors = validationResult.Errors.Select(e => new
-                    {
-                        field = e.PropertyName,
-                        message = e.ErrorMessage
-                    })
-                });
-            }
-
-            await _updateAccountUseCase.ExecuteAsync(id, command, cancellationToken);
+            await _mediator.Send(new UpdateAccountCommand(id, command.Status), cancellationToken);
             return Ok(new { message = "Conta atualizada com sucesso" });
         }
         catch (DomainException ex)
@@ -170,7 +124,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            await _deleteAccountUseCase.ExecuteAsync(id, cancellationToken);
+            await _mediator.Send(new DeleteAccountQuery(id), cancellationToken);
             return Ok(new { message = "Conta excluída com sucesso" });
         }
         catch (DomainException ex)
@@ -197,7 +151,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            await _restoreAccountUseCase.ExecuteAsync(id, cancellationToken);
+            await _mediator.Send(new RestoreAccountQuery(id), cancellationToken);
             return Ok(new { message = "Conta restaurada com sucesso" });
         }
         catch (DomainException ex)

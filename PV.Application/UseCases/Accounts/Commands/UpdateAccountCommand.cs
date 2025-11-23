@@ -1,7 +1,17 @@
-﻿namespace PV.Application.UseCases.Accounts.Commands
+﻿using MediatR;
+using PV.Application.DTOs;
+
+namespace PV.Application.UseCases.Accounts.Commands
 {
-    public class UpdateAccountCommand
+    public class UpdateAccountCommand : IRequest<AccountResponseDto>
     {
-        public string Status { get; set; } = string.Empty;
+        public Guid Id { get; }
+        public string Status { get; }
+
+        public UpdateAccountCommand(Guid id, string status)
+        {
+            Id = id;
+            Status = status;
+        }
     }
 }

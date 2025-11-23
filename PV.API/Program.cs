@@ -16,8 +16,16 @@ using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseInMemoryDatabase("InMemoryDbForTesting"));
+}
+else
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+}
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database");
@@ -29,21 +37,10 @@ builder.Services.AddScoped<ITransactionEventsRepository, TransactionEventsReposi
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-builder.Services.AddScoped<CreateClientUseCase>();
-builder.Services.AddScoped<CreateAccountUseCase>();
-builder.Services.AddScoped<CreateTransactionUseCase>();
-builder.Services.AddScoped<CreateTransactionEventUseCase>();
-builder.Services.AddScoped<GetTransactionEventsByTransactionIdUseCase>();
-builder.Services.AddScoped<GetClientByDocumentUseCase>();
-builder.Services.AddScoped<GetAllClientsUseCase>();
-builder.Services.AddScoped<GetAllAccountsByClientIdUseCase>();
-builder.Services.AddScoped<GetAccountByIdUseCase>();
-builder.Services.AddScoped<UpdateClientUseCase>();
-builder.Services.AddScoped<DeleteClientUseCase>();
-builder.Services.AddScoped<RestoreClientUseCase>();
-builder.Services.AddScoped<UpdateAccountUseCase>();
-builder.Services.AddScoped<DeleteAccountUseCase>();
-builder.Services.AddScoped<RestoreAccountUseCase>();
+builder.Services.AddMediatR(cfg =>
+    cfg.RegisterServicesFromAssemblies(
+        AppDomain.CurrentDomain.GetAssemblies()
+    ));
 
 builder.Services.AddValidatorsFromAssemblyContaining<CreateClientCommandValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateAccountCommandValidator>();
@@ -100,3 +97,5 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 });
 
 app.Run();
+
+public partial class Program { }

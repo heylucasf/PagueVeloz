@@ -28,7 +28,7 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             .IsRequired();
 
         builder.Property(t => t.TransactionTypeId)
-            .HasColumnName("TransactionTypeId")
+            .HasColumnName("transaction_type_id")
             .IsRequired();
 
         builder.OwnsOne(t => t.Amount, amount =>
@@ -64,14 +64,20 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             .HasColumnName("created_at")
             .IsRequired();
 
+        builder.Property(t => t.Retrys)
+            .HasColumnName("retrys")
+            .IsRequired();
+
         builder.HasOne(t => t.Account)
             .WithMany(a => a.Transactions)
             .HasForeignKey(t => t.AccountId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(t => t.TransactionType)
-            .WithMany()
-            .HasForeignKey(t => t.TransactionTypeId);
+            .WithMany(tt => tt.Transactions)
+            .HasForeignKey(t => t.TransactionTypeId)
+            .HasConstraintName("FK_Transactions_TransactionTypes_TransactionTypeId")
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(t => t.TransactionEvents)
             .WithOne(e => e.Transaction)
